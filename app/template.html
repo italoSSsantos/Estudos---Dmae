@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudos DMAE Uberlândia — Edital 01/2026</title>
+<meta name="description" content="App de estudos para o concurso do DMAE Uberlândia (Edital 01/2026, banca FUNDEP): plano automático por tempo disponível, revisão espaçada e projeção de nota.">
+<style>
+/* ---------------------------------------------------------------- base -- */
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2430; --linha:#2a3441;
+  --txt:#e6edf3; --txt2:#9aa8b8; --txt3:#6b7a8c;
+  --azul:#3b82f6; --azul2:#1d4ed8;
+  --verde:#22c55e; --amarelo:#eab308; --vermelho:#ef4444; --roxo:#a855f7;
+  --raio:12px; --sombra:0 1px 3px rgba(0,0,0,.4);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f6f8fa; --bg2:#fff; --bg3:#eef2f6; --linha:#d8dee6;
+    --txt:#1f2328; --txt2:#57606a; --txt3:#8b949e;
+    --sombra:0 1px 3px rgba(0,0,0,.08);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--txt);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+h1,h2,h3{margin:0 0 .5rem; line-height:1.25}
+h1{font-size:1.35rem} h2{font-size:1.1rem} h3{font-size:.95rem}
+a{color:var(--azul)}
+button{font:inherit; cursor:pointer}
+.oculto{display:none !important}
+
+/* -------------------------------------------------------------- layout -- */
+header{
+  position:sticky; top:0; z-index:20; background:var(--bg2);
+  border-bottom:1px solid var(--linha); padding:.7rem 1rem;
+}
+.topo{display:flex; align-items:center; gap:1rem; flex-wrap:wrap; max-width:1200px; margin:0 auto}
+.marca{font-weight:700; letter-spacing:-.02em; white-space:nowrap}
+.marca small{display:block; font-weight:400; font-size:.72rem; color:var(--txt2)}
+.contador{
+  margin-left:auto; text-align:right; line-height:1.2; white-space:nowrap;
+}
+.contador b{font-size:1.5rem; color:var(--azul)}
+.contador span{display:block; font-size:.72rem; color:var(--txt2)}
+
+nav{background:var(--bg2); border-bottom:1px solid var(--linha); overflow-x:auto}
+nav .abas{display:flex; gap:.25rem; max-width:1200px; margin:0 auto; padding:0 .6rem}
+nav button{
+  background:none; border:none; border-bottom:2px solid transparent;
+  color:var(--txt2); padding:.6rem .8rem; white-space:nowrap; font-size:.9rem;
+}
+nav button:hover{color:var(--txt)}
+nav button[aria-selected="true"]{color:var(--azul); border-bottom-color:var(--azul); font-weight:600}
+
+main{max-width:1200px; margin:0 auto; padding:1.1rem 1rem 4rem}
+
+/* --------------------------------------------------------- componentes -- */
+.cartao{
+  background:var(--bg2); border:1px solid var(--linha); border-radius:var(--raio);
+  padding:1rem; box-shadow:var(--sombra); margin-bottom:1rem;
+}
+.grade{display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.metrica{text-align:center}
+.metrica b{display:block; font-size:1.9rem; line-height:1.1; letter-spacing:-.02em}
+.metrica span{font-size:.78rem; color:var(--txt2)}
+.metrica small{display:block; font-size:.72rem; color:var(--txt3); margin-top:.2rem}
+
+.barra{height:8px; background:var(--bg3); border-radius:99px; overflow:hidden; margin:.4rem 0}
+.barra i{display:block; height:100%; background:var(--azul); border-radius:99px; transition:width .3s}
+.barra.verde i{background:var(--verde)} .barra.amarela i{background:var(--amarelo)}
+.barra.vermelha i{background:var(--vermelho)}
+
+.tag{
+  display:inline-block; font-size:.68rem; padding:.12rem .45rem; border-radius:99px;
+  background:var(--bg3); color:var(--txt2); white-space:nowrap; vertical-align:middle;
+}
+.tag.hist{background:rgba(168,85,247,.16); color:var(--roxo)}
+.tag.peso{background:rgba(59,130,246,.16); color:var(--azul)}
+.tag.ok{background:rgba(34,197,94,.16); color:var(--verde)}
+.tag.alerta{background:rgba(239,68,68,.16); color:var(--vermelho)}
+
+.btn{
+  background:var(--azul); color:#fff; border:none; border-radius:8px;
+  padding:.5rem .9rem; font-size:.88rem; font-weight:500;
+}
+.btn:hover{background:var(--azul2)}
+.btn.sec{background:var(--bg3); color:var(--txt); border:1px solid var(--linha)}
+.btn.sec:hover{background:var(--linha)}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+.btn.pequeno{padding:.3rem .6rem; font-size:.8rem}
+
+label{display:block; font-size:.82rem; color:var(--txt2); margin:.6rem 0 .25rem}
+input,select,textarea{
+  width:100%; background:var(--bg); color:var(--txt); border:1px solid var(--linha);
+  border-radius:8px; padding:.5rem .6rem; font:inherit;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul); outline-offset:-1px}
+
+.aviso{
+  border-left:3px solid var(--amarelo); background:rgba(234,179,8,.08);
+  padding:.6rem .8rem; border-radius:0 8px 8px 0; font-size:.86rem; margin-bottom:1rem;
+}
+.aviso.erro{border-color:var(--vermelho); background:rgba(239,68,68,.08)}
+.aviso.bom{border-color:var(--verde); background:rgba(34,197,94,.08)}
+
+/* ------------------------------------------------------------- blocos -- */
+.bloco{
+  display:flex; gap:.75rem; align-items:flex-start; padding:.75rem;
+  border:1px solid var(--linha); border-radius:10px; margin-bottom:.6rem; background:var(--bg2);
+}
+.bloco .faixa{width:4px; align-self:stretch; border-radius:99px; background:var(--azul); flex:none}
+.bloco.revisao .faixa{background:var(--amarelo)}
+.bloco.questoes .faixa{background:var(--verde)}
+.bloco .corpo{flex:1; min-width:0}
+.bloco .titulo{font-weight:500; margin-bottom:.2rem}
+.bloco .meta{font-size:.76rem; color:var(--txt2); display:flex; gap:.5rem; flex-wrap:wrap; align-items:center}
+.bloco.feito{opacity:.5}
+.bloco.feito .titulo{text-decoration:line-through}
+
+.dia{margin-bottom:1.2rem}
+.dia h3{display:flex; align-items:baseline; gap:.5rem; color:var(--txt2); font-weight:600}
+.dia h3 em{font-style:normal; font-size:.78rem; color:var(--txt3); margin-left:auto}
+
+table{width:100%; border-collapse:collapse; font-size:.86rem}
+th,td{text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--linha)}
+th{color:var(--txt2); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+
+.lista-topico{
+  display:flex; gap:.6rem; align-items:flex-start; padding:.55rem .2rem;
+  border-bottom:1px solid var(--linha);
+}
+.lista-topico:last-child{border-bottom:none}
+.lista-topico .txt{flex:1; min-width:0}
+.lista-topico .txt small{display:block; color:var(--txt2); font-size:.75rem; margin-top:.15rem}
+
+.filtros{display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-bottom:.8rem}
+.filtros select,.filtros input{width:auto; min-width:140px}
+
+.notas{display:flex; gap:.25rem; flex-wrap:wrap}
+.notas button{
+  border:1px solid var(--linha); background:var(--bg3); color:var(--txt);
+  border-radius:6px; width:2rem; height:2rem; font-size:.85rem;
+}
+.notas button:hover{border-color:var(--azul); color:var(--azul)}
+
+.dias-semana{display:grid; grid-template-columns:repeat(7,1fr); gap:.4rem}
+.dias-semana label{text-align:center; margin:0 0 .2rem}
+.dias-semana input{text-align:center; padding:.4rem .2rem}
+
+#carregando{
+  position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:.8rem; z-index:100; text-align:center; padding:1rem;
+}
+.giro{
+  width:28px; height:28px; border:3px solid var(--linha); border-top-color:var(--azul);
+  border-radius:50%; animation:gira .8s linear infinite;
+}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+.rodape{color:var(--txt3); font-size:.76rem; text-align:center; margin-top:2rem; line-height:1.7}
+@media(max-width:600px){
+  .contador b{font-size:1.2rem}
+  main{padding:.8rem .7rem 3rem}
+}
+</style>
+</head>
+<body>
+
+<div id="carregando">
+  <div class="giro"></div>
+  <div><b>Carregando o motor de estudos…</b></div>
+  <div style="color:var(--txt2);font-size:.85rem;max-width:34ch" id="carregando-msg">
+    Iniciando Python no navegador. A primeira abertura baixa ~10 MB e fica em cache.
+  </div>
+</div>
+
+<header>
+  <div class="topo">
+    <div class="marca">
+      Estudos DMAE Uberlândia
+      <small>Edital 01/2026 · banca FUNDEP · prova 01/11/2026</small>
+    </div>
+    <div class="contador">
+      <b id="contador-dias">—</b>
+      <span id="contador-txt">dias para a prova</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="abas" role="tablist">
+    <button role="tab" data-view="painel" aria-selected="true">Painel</button>
+    <button role="tab" data-view="hoje">Hoje</button>
+    <button role="tab" data-view="cronograma">Cronograma</button>
+    <button role="tab" data-view="revisoes">Revisões</button>
+    <button role="tab" data-view="edital">Edital</button>
+    <button role="tab" data-view="questoes">Questões</button>
+    <button role="tab" data-view="config">Configurações</button>
+  </div>
+</nav>
+
+<main>
+  <div id="setup" class="oculto">
+    <div class="cartao">
+      <h1>Vamos montar seu plano</h1>
+      <p style="color:var(--txt2)">
+        Escolha o cargo e diga quanto tempo você tem por dia. O motor distribui
+        todo o conteúdo programático do edital até 01/11/2026, priorizando o que
+        vale mais ponto e o que já caiu no concurso anterior.
+      </p>
+      <label for="setup-cargo">Cargo pretendido</label>
+      <select id="setup-cargo"></select>
+      <div id="setup-info" style="margin-top:.6rem"></div>
+
+      <label style="margin-top:1rem">Minutos de estudo por dia da semana</label>
+      <div class="dias-semana" id="setup-dias"></div>
+
+      <label for="setup-prova" style="margin-top:1rem">Data da prova objetiva</label>
+      <input type="date" id="setup-prova" value="2026-11-01">
+
+      <button class="btn" id="setup-salvar" style="margin-top:1.1rem">Gerar meu plano</button>
+    </div>
+  </div>
+
+  <section id="view-painel" class="view"></section>
+  <section id="view-hoje" class="view oculto"></section>
+  <section id="view-cronograma" class="view oculto"></section>
+  <section id="view-revisoes" class="view oculto"></section>
+  <section id="view-edital" class="view oculto"></section>
+  <section id="view-questoes" class="view oculto"></section>
+  <section id="view-config" class="view oculto"></section>
+
+  <p class="rodape">
+    Dados extraídos do edital consolidado 01/2026 (Anexos III e IV) e cruzados com o
+    edital 01/2019 do mesmo órgão e da mesma banca.<br>
+    Conferência oficial: <a href="https://fundep.selecao.net.br/informacoes/63/" target="_blank" rel="noopener">fundep.selecao.net.br</a>.
+    Este app é uma ferramenta de estudo, não substitui a leitura do edital.
+  </p>
+</main>
+
+<script type="module">
+// =====================================================================
+// Fontes embutidas no build (build.py substitui os marcadores)
+// =====================================================================
+const PLANNER_PY = /*__PLANNER_PY__*/"";
+const BRIDGE_PY  = /*__BRIDGE_PY__*/"";
+const BASE_JSON  = /*__BASE_JSON__*/"";
+
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+//: cargo pré-selecionado na tela inicial (302 = Oficial Administrativo, nível médio)
+const CARGO_PADRAO = "302";
+const DIAS = ["seg","ter","qua","qui","sex","sab","dom"];
+const DIAS_LONGOS = {seg:"segunda",ter:"terça",qua:"quarta",qui:"quinta",sex:"sexta",sab:"sábado",dom:"domingo"};
+const ROTULO_DISCIPLINA = {
+  lingua_portuguesa:"Língua Portuguesa",
+  matematica:"Matemática",
+  matematica_raciocinio_logico:"Matemática e Raciocínio Lógico",
+  raciocinio_logico:"Raciocínio Lógico",
+  conhecimentos_gerais:"Conhecimentos Gerais",
+  legislacao:"Legislação",
+  conhecimentos_especificos:"Conhecimentos Específicos",
+};
+const ROTULO_TIPO = {conteudo:"Conteúdo novo", revisao:"Revisão", questoes:"Questões"};
+
+const BASE = JSON.parse(BASE_JSON);
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s??"").replace(/[&<>"']/g, c => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Data LOCAL, não UTC: toISOString() viraria o dia às 21h no horário de Brasília
+// e o plano de "hoje" apontaria para amanhã.
+const hojeISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+const fmtData = iso => new Date(iso+"T12:00:00").toLocaleDateString("pt-BR",
+  {weekday:"short", day:"2-digit", month:"short"});
+const fmtMin = m => m>=60 ? `${Math.floor(m/60)}h${m%60?String(m%60).padStart(2,"0"):""}` : `${m}min`;
+// Date.getDay(): 0=domingo. DIAS começa na segunda.
+const diaDaSemana = iso => DIAS[(new Date(iso+"T12:00:00").getDay()+6)%7];
+const pct = v => `${Math.round((v||0)*100)}%`;
+const rotDisc = d => ROTULO_DISCIPLINA[d] || d;
+
+// =====================================================================
+// Camada de dados: Supabase quando configurado, localStorage caso contrário
+// =====================================================================
+const CFG_KEY = "dmae.supabase";
+const LOCAL_KEY = "dmae.dados";
+
+const store = {
+  modo:"local", sb:null, usuario:null,
+
+  cfgSupabase(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY)||"null"); }catch{ return null; } },
+
+  async init(){
+    const cfg = this.cfgSupabase();
+    if(!cfg?.url || !cfg?.key) return;
+    try{
+      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+      this.sb = createClient(cfg.url, cfg.key);
+      const { data } = await this.sb.auth.getSession();
+      this.usuario = data?.session?.user || null;
+      this.modo = "supabase";
+    }catch(e){
+      console.warn("Supabase indisponível, seguindo em modo local:", e);
+      this.modo = "local";
+    }
+  },
+
+  localTudo(){ try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)||"{}"); }catch{ return {}; } },
+  localGrava(d){ localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); },
+
+  // ------------------------------------------------------------ perfil --
+  async lerPerfil(){
+    if(this.modo==="supabase" && this.usuario){
+      const { data } = await this.sb.from("profiles").select("*").eq("id",this.usuario.id).maybeSingle();
+      if(data?.cargo_codigo) return data;
+      return null;
+    }
+    return this.localTudo().perfil || null;
+  },
+  async gravarPerfil(p){
+    if(this.modo==="supabase" && this.usuario){
+      const { error } = await this.sb.from("profiles")
+        .upsert({ id:this.usuario.id, ...p }, { onConflict:"id" });
+      if(error) throw error;
+      return;
+    }
+    const d = this.localTudo(); d.perfil = p; this.localGrava(d);
+  },
+
+  // ---------------------------------------------------------- progresso --
+  async lerProgresso(){
+    if(this.modo==="supabase" && this.usuario){
+      const { data } = await this.sb.from("topic_progress").select("*").eq("user_id",this.usuario.id);
+      const out = {};
+      for(const r of data||[]){
+        out[r.topico_id] = {
+          repeticoes:r.repeticoes, facilidade:r.facilidade, intervalo:r.intervalo,
+          proxima_revisao:r.proxima_revisao, estudado:r.estudado,
+          acertos:r.acertos, erros:r.erros, minutos_estudados:r.minutos_estudados,
+        };
+      }
+      return out;
+    }
+    return this.localTudo().estados || {};
+  },
+  async gravarEstado(topicoId, estado){
+    if(this.modo==="supabase" && this.usuario){
+      const { error } = await this.sb.from("topic_progress").upsert({
+        user_id:this.usuario.id, topico_id:topicoId,
+        repeticoes:estado.repeticoes, facilidade:estado.facilidade,
+        intervalo:estado.intervalo, proxima_revisao:estado.proxima_revisao,
+        estudado:estado.estudado, acertos:estado.acertos, erros:estado.erros,
+        minutos_estudados:estado.minutos_estudados,
+      }, { onConflict:"user_id,topico_id" });
+      if(error) throw error;
+      return;
+    }
+    const d = this.localTudo();
+    d.estados = d.estados || {};
+    d.estados[topicoId] = estado;
+    this.localGrava(d);
+  },
+
+  // ----------------------------------------------------------- sessoes --
+  async registrarSessao(s){
+    if(this.modo==="supabase" && this.usuario){
+      await this.sb.from("study_sessions").insert({ user_id:this.usuario.id, ...s });
+      return;
+    }
+    const d = this.localTudo();
+    d.sessoes = d.sessoes || [];
+    d.sessoes.push({ ...s, criado_em:new Date().toISOString() });
+    this.localGrava(d);
+  },
+  async lerSessoes(){
+    if(this.modo==="supabase" && this.usuario){
+      const { data } = await this.sb.from("study_sessions")
+        .select("*").eq("user_id",this.usuario.id).order("data",{ascending:false}).limit(400);
+      return data || [];
+    }
+    return this.localTudo().sessoes || [];
+  },
+
+  // ---------------------------------------------------------- questoes --
+  async lerQuestoes(){
+    if(this.modo==="supabase"){
+      const { data } = await this.sb.from("questoes").select("*").limit(500);
+      return data || [];
+    }
+    return this.localTudo().questoes || [];
+  },
+  async gravarQuestao(q){
+    if(this.modo==="supabase" && this.usuario){
+      const { error } = await this.sb.from("questoes")
+        .insert({ ...q, criado_por:this.usuario.id });
+      if(error) throw error;
+      return;
+    }
+    const d = this.localTudo();
+    d.questoes = d.questoes || [];
+    d.questoes.push({ ...q, id:crypto.randomUUID(), criado_em:new Date().toISOString() });
+    this.localGrava(d);
+  },
+
+  async marcarBloco(chave, feito){
+    const d = this.localTudo();
+    d.feitos = d.feitos || {};
+    if(feito) d.feitos[chave] = true; else delete d.feitos[chave];
+    this.localGrava(d);
+  },
+  feitos(){ return this.localTudo().feitos || {}; },
+};
+
+// =====================================================================
+// Motor Python (Pyodide)
+// =====================================================================
+const motor = {
+  py:null,
+  async init(msg){
+    msg("Baixando o runtime Python…");
+    const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
+    this.py = await loadPyodide({ indexURL: PYODIDE_URL });
+    msg("Carregando o motor de estudos…");
+    this.py.FS.writeFile("planner.py", PLANNER_PY);
+    this.py.FS.writeFile("bridge.py", BRIDGE_PY);
+    this.py.runPython("import sys; sys.path.insert(0,'')\nimport bridge");
+    msg("Carregando o conteúdo do edital…");
+    this.chamar("carregar", BASE_JSON);
+  },
+  chamar(fn, arg){
+    const bridge = this.py.pyimport("bridge");
+    const f = bridge[fn];
+    const r = f(arg);
+    return JSON.parse(r);
+  },
+  plano(cfg){ return this.chamar("plano", JSON.stringify(cfg)); },
+  progresso(cfg){ return this.chamar("progresso", JSON.stringify(cfg)); },
+  revisar(cfg){ return this.chamar("revisar", JSON.stringify(cfg)); },
+  revisoes(cfg){ return this.chamar("revisoes", JSON.stringify(cfg)); },
+  catalogo(cfg){ return this.chamar("catalogo", JSON.stringify(cfg)); },
+};
+
+// =====================================================================
+// Estado da aplicação
+// =====================================================================
+const app = {
+  perfil:null, estados:{}, plano:null, prog:null, cat:null, view:"painel",
+
+  cfg(extra={}){
+    return {
+      cargo: this.perfil.cargo_codigo,
+      data_prova: this.perfil.data_prova,
+      minutos_por_dia: this.perfil.minutos_por_dia,
+      estados: this.estados,
+      hoje: hojeISO(),
+      ...extra,
+    };
+  },
+
+  recalcular(){
+    this.plano = motor.plano(this.cfg({horizonte:28}));
+    this.prog  = motor.progresso(this.cfg());
+    this.cat   = motor.catalogo(this.cfg());
+  },
+
+  async concluir(topicoId, qualidade, minutos, tipo){
+    const novo = motor.revisar({
+      topico_id: topicoId, qualidade, minutos,
+      estado: this.estados[topicoId] || null, hoje: hojeISO(),
+    });
+    delete novo.dominio;
+    this.estados[topicoId] = novo;
+    await store.gravarEstado(topicoId, novo);
+    await store.registrarSessao({ topico_id:topicoId, tipo, minutos, qualidade, data:hojeISO() });
+    this.recalcular();
+    render();
+  },
+};
+
+// =====================================================================
+// Renderização
+// =====================================================================
+function diasParaProva(){
+  const d = Math.ceil((new Date(app.perfil.data_prova+"T12:00:00") - new Date())/86400000);
+  return Math.max(d, 0);
+}
+
+function renderCabecalho(){
+  const d = diasParaProva();
+  $("#contador-dias").textContent = d;
+  $("#contador-txt").textContent = d===1 ? "dia para a prova" : "dias para a prova";
+}
+
+/* ----------------------------------------------------------- painel -- */
+function viewPainel(){
+  const p = app.prog, pl = app.plano;
+  const cargo = pl.cargo;   // objeto completo; p.cargo é só o nome
+  const corBarra = v => v>=.7?"verde":v>=.4?"amarela":"vermelha";
+  const necessarioH = Math.round(pl.minutos_necessarios_conteudo/60);
+  const disponivelH = Math.round(pl.minutos_disponiveis_total/60);
+
+  let alertas = "";
+  if(!pl.cobre_o_edital){
+    alertas += `<div class="aviso">
+      <b>O tempo disponível não cobre o edital inteiro.</b>
+      Faltam horas para ${pl.fora_do_plano.length} tópicos de menor peso, que ficaram fora do plano.
+      Você precisaria de ~${necessarioH}h de conteúdo novo e tem ~${disponivelH}h até a prova
+      (já descontando revisão e questões). Aumente os minutos por dia em Configurações
+      ou aceite o corte — o motor cortou os tópicos que valem menos ponto.
+    </div>`;
+  }
+  if(p.risco_zerar_disciplina.length){
+    alertas += `<div class="aviso erro">
+      <b>Risco de eliminação.</b> O edital elimina quem zera qualquer disciplina.
+      Hoje a projeção indica risco em:
+      ${p.risco_zerar_disciplina.map(d=>`<b>${esc(rotDisc(d))}</b>`).join(", ")}.
+    </div>`;
+  }
+  if(p.aprovado_na_projecao){
+    alertas += `<div class="aviso bom">
+      <b>Projeção acima da nota de corte.</b> Mantendo o ritmo, você chega a
+      ${p.pontos_projetados} de ${p.total_pontos} pontos (corte: ${p.pontos_minimos}).
+    </div>`;
+  }
+
+  const linhas = p.disciplinas.map(d=>`
+    <tr>
+      <td>${esc(rotDisc(d.disciplina))}</td>
+      <td class="num">${d.topicos_estudados}/${d.topicos}</td>
+      <td>
+        <div class="barra ${corBarra(d.cobertura)}"><i style="width:${d.cobertura*100}%"></i></div>
+      </td>
+      <td class="num">${pct(d.dominio_medio)}</td>
+      <td class="num">${d.questoes_na_prova}</td>
+      <td class="num"><b>${d.pontos_projetados}</b>/${d.pontos_na_prova}</td>
+    </tr>`).join("");
+
+  return `
+    ${alertas}
+    <div class="grade">
+      <div class="cartao metrica">
+        <b>${pct(p.cobertura_geral)}</b>
+        <span>do edital estudado</span>
+        <small>${p.topicos_estudados} de ${p.topicos_total} tópicos</small>
+      </div>
+      <div class="cartao metrica">
+        <b style="color:${p.pontos_projetados>=p.pontos_minimos?"var(--verde)":"var(--amarelo)"}">
+          ${p.pontos_projetados}</b>
+        <span>pontos projetados</span>
+        <small>corte: ${p.pontos_minimos} de ${p.total_pontos}</small>
+      </div>
+      <div class="cartao metrica">
+        <b>${diasParaProva()}</b>
+        <span>dias até a prova</span>
+        <small>${disponivelH}h disponíveis no total</small>
+      </div>
+      <div class="cartao metrica">
+        <b>${cargo.vagas}</b>
+        <span>${cargo.vagas===1?"vaga":"vagas"} para ${esc(cargo.nome)}</span>
+        <small>${esc(cargo.nivel_label)}</small>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Desempenho por disciplina</h2>
+      <p style="color:var(--txt2);font-size:.84rem;margin:0 0 .6rem">
+        Projeção = 20% de chute (a FUNDEP usa 5 alternativas) + 80% do seu domínio medido.
+      </p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>Disciplina</th><th class="num">Tópicos</th><th style="width:22%">Cobertura</th>
+            <th class="num">Domínio</th><th class="num">Questões</th><th class="num">Pontos</th>
+          </tr></thead>
+          <tbody>${linhas}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Como o motor prioriza</h2>
+      <p style="color:var(--txt2);font-size:.86rem">
+        Cada tópico recebe uma nota de prioridade que combina três coisas:
+        <b>quanto ele vale na prova</b> (pontos da disciplina divididos pelo número de tópicos),
+        <b>se o tema já caiu no edital anterior</b> do mesmo órgão e banca (2019/2020) e
+        <b>o quanto falta você dominar</b>. Tópicos recorrentes aparecem marcados com
+        <span class="tag hist">recorrente 2019</span> ao longo do app.
+      </p>
+      <p style="color:var(--txt2);font-size:.86rem;margin-bottom:0">
+        Da base de ${BASE.topicos.length} itens do conteúdo programático,
+        <b>${BASE.topicos.filter(t=>t.recorrente_2019).length}</b> têm correspondência no edital de 2019.
+      </p>
+    </div>`;
+}
+
+/* ------------------------------------------------------------- hoje -- */
+function viewHoje(){
+  const hoje = hojeISO();
+  const dia = app.plano.dias.find(d=>d.data===hoje) || app.plano.dias[0];
+  if(!dia) return `<div class="cartao">Nada planejado.</div>`;
+  const feitos = store.feitos();
+
+  if(!dia.blocos.length){
+    return `<div class="cartao">
+      <h2>Dia de descanso</h2>
+      <p style="color:var(--txt2)">
+        Você marcou 0 minuto para ${DIAS_LONGOS[diaDaSemana(dia.data)]}.
+        Ajuste em Configurações se quiser estudar hoje.
+      </p></div>`;
+  }
+
+  const blocos = dia.blocos.map(b=>{
+    // A chave não usa o índice do bloco: cada avaliação registrada recalcula o
+    // plano e reordena o dia, então o índice apontaria para outro bloco.
+    const chave = `${dia.data}|${b.tipo}|${b.topico_id}`;
+    const feito = !!feitos[chave];
+    return `
+    <div class="bloco ${b.tipo} ${feito?"feito":""}">
+      <div class="faixa"></div>
+      <div class="corpo">
+        <div class="titulo">${esc(b.titulo)}</div>
+        <div class="meta">
+          <span class="tag">${ROTULO_TIPO[b.tipo]}</span>
+          <span>${esc(rotDisc(b.disciplina))}</span>
+          <span>· ${fmtMin(b.minutos)}</span>
+          ${b.recorrente?'<span class="tag hist">recorrente 2019</span>':""}
+        </div>
+        ${feito ? "" : `
+        <div style="margin-top:.5rem">
+          <div style="font-size:.76rem;color:var(--txt2);margin-bottom:.25rem">
+            Ao terminar, avalie o quanto você lembrou (alimenta a revisão espaçada):
+          </div>
+          <div class="notas" data-chave="${esc(chave)}" data-topico="${esc(b.topico_id)}"
+               data-min="${b.minutos}" data-tipo="${b.tipo}">
+            ${[0,1,2,3,4,5].map(n=>`<button data-nota="${n}" title="${
+              ["Branco total","Muito difícil","Difícil","Lembrei com esforço","Lembrei bem","Fácil"][n]
+            }">${n}</button>`).join("")}
+          </div>
+        </div>`}
+      </div>
+    </div>`;
+  }).join("");
+
+  const total = dia.blocos.reduce((s,b)=>s+b.minutos,0);
+  return `
+    <div class="cartao">
+      <h2>Plano de ${fmtData(dia.data)}</h2>
+      <p style="color:var(--txt2);font-size:.86rem;margin-bottom:0">
+        ${dia.blocos.length} blocos · ${fmtMin(total)} de ${fmtMin(dia.minutos_disponiveis)} disponíveis
+      </p>
+    </div>
+    ${blocos}`;
+}
+
+/* ------------------------------------------------------- cronograma -- */
+function viewCronograma(){
+  const dias = app.plano.dias.filter(d=>d.blocos.length);
+  if(!dias.length) return `<div class="cartao">Sem dias planejados no horizonte.</div>`;
+  return `
+    <div class="cartao">
+      <h2>Próximos ${dias.length} dias de estudo</h2>
+      <p style="color:var(--txt2);font-size:.86rem;margin-bottom:0">
+        O plano é recalculado a cada avaliação que você registra — o que você domina sai da fila,
+        o que você erra volta para a frente.
+      </p>
+    </div>
+    ${dias.map(d=>`
+      <div class="dia">
+        <h3>${fmtData(d.data)} <em>${fmtMin(d.minutos_usados)}</em></h3>
+        ${d.blocos.map(b=>`
+          <div class="bloco ${b.tipo}">
+            <div class="faixa"></div>
+            <div class="corpo">
+              <div class="titulo">${esc(b.titulo)}</div>
+              <div class="meta">
+                <span class="tag">${ROTULO_TIPO[b.tipo]}</span>
+                <span>${esc(rotDisc(b.disciplina))}</span>
+                <span>· ${fmtMin(b.minutos)}</span>
+                ${b.recorrente?'<span class="tag hist">recorrente 2019</span>':""}
+              </div>
+            </div>
+          </div>`).join("")}
+      </div>`).join("")}`;
+}
+
+/* --------------------------------------------------------- revisões -- */
+function viewRevisoes(){
+  const fila = motor.revisoes(app.cfg());
+  const porId = Object.fromEntries(app.cat.topicos.map(t=>[t.id,t]));
+  if(!fila.length){
+    return `<div class="cartao">
+      <h2>Nenhuma revisão vencida</h2>
+      <p style="color:var(--txt2)">
+        As revisões aparecem aqui conforme os intervalos do SM-2: 1 dia, 3 dias, 7 dias e
+        depois multiplicando pelo seu fator de facilidade em cada tópico.
+      </p></div>`;
+  }
+  return `
+    <div class="cartao">
+      <h2>${fila.length} ${fila.length===1?"revisão vencida":"revisões vencidas"}</h2>
+      <p style="color:var(--txt2);font-size:.86rem;margin-bottom:0">Mais atrasadas primeiro.</p>
+    </div>
+    ${fila.map(e=>{
+      const t = porId[e.topico_id];
+      if(!t) return "";
+      return `
+      <div class="bloco revisao">
+        <div class="faixa"></div>
+        <div class="corpo">
+          <div class="titulo">${esc(t.caminho||t.texto)}</div>
+          <div class="meta">
+            <span>${esc(rotDisc(t.disciplina))}</span>
+            <span>· venceu em ${fmtData(e.proxima_revisao)}</span>
+            <span>· ${e.acertos}✓ ${e.erros}✗</span>
+            ${t.recorrente_2019?'<span class="tag hist">recorrente 2019</span>':""}
+          </div>
+          <div style="margin-top:.5rem">
+            <div class="notas" data-chave="rev|${esc(e.topico_id)}" data-topico="${esc(e.topico_id)}"
+                 data-min="15" data-tipo="revisao">
+              ${[0,1,2,3,4,5].map(n=>`<button data-nota="${n}">${n}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join("")}`;
+}
+
+/* ----------------------------------------------------------- edital -- */
+let filtroEdital = {disciplina:"", so:"todos", busca:""};
+
+function viewEdital(){
+  const todos = app.cat.topicos;
+  const discs = [...new Set(todos.map(t=>t.disciplina))];
+  let itens = todos;
+  if(filtroEdital.disciplina) itens = itens.filter(t=>t.disciplina===filtroEdital.disciplina);
+  if(filtroEdital.so==="recorrentes") itens = itens.filter(t=>t.recorrente_2019);
+  if(filtroEdital.so==="pendentes") itens = itens.filter(t=>!t.estudado);
+  if(filtroEdital.so==="estudados") itens = itens.filter(t=>t.estudado);
+  if(filtroEdital.busca){
+    const q = filtroEdital.busca.toLowerCase();
+    itens = itens.filter(t=>(t.texto+" "+t.caminho).toLowerCase().includes(q));
+  }
+
+  return `
+    <div class="cartao">
+      <h2>Conteúdo programático — ${esc(app.cat.cargo.nome)}</h2>
+      <p style="color:var(--txt2);font-size:.86rem">
+        ${todos.length} tópicos que caem para o seu cargo, ordenados por prioridade.
+        Os marcados como <span class="tag hist">recorrente 2019</span> têm tema equivalente
+        no edital anterior do DMAE, aplicado pela mesma banca.
+      </p>
+      <div class="filtros">
+        <select id="f-disc">
+          <option value="">Todas as disciplinas</option>
+          ${discs.map(d=>`<option value="${esc(d)}" ${filtroEdital.disciplina===d?"selected":""}>
+            ${esc(rotDisc(d))}</option>`).join("")}
+        </select>
+        <select id="f-so">
+          <option value="todos">Todos</option>
+          <option value="recorrentes" ${filtroEdital.so==="recorrentes"?"selected":""}>Só recorrentes</option>
+          <option value="pendentes" ${filtroEdital.so==="pendentes"?"selected":""}>Só pendentes</option>
+          <option value="estudados" ${filtroEdital.so==="estudados"?"selected":""}>Só estudados</option>
+        </select>
+        <input id="f-busca" type="search" placeholder="Buscar no edital…"
+               value="${esc(filtroEdital.busca)}" style="flex:1;min-width:180px">
+        <span style="color:var(--txt2);font-size:.82rem">${itens.length} itens</span>
+      </div>
+      <div>
+        ${itens.map(t=>`
+          <div class="lista-topico">
+            <div class="txt">
+              <div>${t.codigo?`<span style="color:var(--txt3)">${esc(t.codigo)}.</span> `:""}${esc(t.texto)}</div>
+              <small>
+                ${esc(rotDisc(t.disciplina))} ·
+                ${fmtMin(t.custo_minutos)} estimados ·
+                prioridade ${t.prioridade.toFixed(2)}
+                ${t.estudado?` · domínio ${pct(t.dominio)} (${t.acertos}✓ ${t.erros}✗)`:" · não estudado"}
+                ${t.texto_2019?`<br><span style="color:var(--roxo)">2019: ${esc(t.texto_2019)}</span>`:""}
+              </small>
+            </div>
+            <div style="text-align:right;flex:none">
+              ${t.recorrente_2019?'<span class="tag hist">recorrente 2019</span>':""}
+              ${t.estudado?'<span class="tag ok">estudado</span>':""}
+            </div>
+          </div>`).join("") || '<p style="color:var(--txt2)">Nenhum tópico com esses filtros.</p>'}
+      </div>
+    </div>`;
+}
+
+/* --------------------------------------------------------- questões -- */
+let questoes = [], respostaAtual = {};
+
+function viewQuestoes(){
+  const doCargo = questoes.filter(q =>
+    !q.cargo_codigo || q.cargo_codigo === app.perfil.cargo_codigo);
+  const discs = [...new Set(app.cat.topicos.map(t=>t.disciplina))];
+
+  return `
+    <div class="cartao">
+      <h2>Banco de questões</h2>
+      <p style="color:var(--txt2);font-size:.86rem">
+        ${doCargo.length ? `${doCargo.length} questões cadastradas.` :
+        `Ainda não há questões. Cadastre as que você resolver em simulados e provas
+         anteriores da FUNDEP — acertar e errar aqui alimenta a mesma medida de domínio
+         que ajusta o seu plano.`}
+      </p>
+    </div>
+
+    ${doCargo.map(q=>{
+      const r = respostaAtual[q.id];
+      return `
+      <div class="cartao">
+        <div style="font-size:.76rem;color:var(--txt2);margin-bottom:.4rem">
+          ${esc(rotDisc(q.disciplina))}${q.fonte?` · ${esc(q.fonte)}`:""}
+        </div>
+        <div style="margin-bottom:.6rem">${esc(q.enunciado)}</div>
+        <div data-questao="${esc(q.id)}">
+          ${(q.alternativas||[]).map((a,i)=>{
+            let cor = "";
+            if(r!==undefined){
+              if(i===q.correta) cor = "border-color:var(--verde);background:rgba(34,197,94,.1)";
+              else if(i===r) cor = "border-color:var(--vermelho);background:rgba(239,68,68,.1)";
+            }
+            return `<button class="btn sec alt" data-alt="${i}" style="display:block;width:100%;
+              text-align:left;margin-bottom:.35rem;${cor}">
+              <b>${String.fromCharCode(65+i)})</b> ${esc(a)}</button>`;
+          }).join("")}
+        </div>
+        ${r!==undefined && q.comentario ? `
+          <div class="aviso ${r===q.correta?"bom":"erro"}" style="margin:.6rem 0 0">
+            <b>${r===q.correta?"Correto":"Errado"}.</b> ${esc(q.comentario)}
+          </div>` : ""}
+      </div>`;
+    }).join("")}
+
+    <div class="cartao">
+      <h3>Cadastrar questão</h3>
+      <label for="q-disc">Disciplina</label>
+      <select id="q-disc">${discs.map(d=>`<option value="${esc(d)}">${esc(rotDisc(d))}</option>`).join("")}</select>
+      <label for="q-enunciado">Enunciado</label>
+      <textarea id="q-enunciado" rows="3"></textarea>
+      <label for="q-alts">Alternativas (uma por linha, 5 no padrão FUNDEP)</label>
+      <textarea id="q-alts" rows="5"></textarea>
+      <label for="q-correta">Alternativa correta</label>
+      <select id="q-correta">
+        ${[0,1,2,3,4].map(i=>`<option value="${i}">${String.fromCharCode(65+i)}</option>`).join("")}
+      </select>
+      <label for="q-comentario">Comentário / gabarito justificado</label>
+      <textarea id="q-comentario" rows="2"></textarea>
+      <label for="q-fonte">Fonte</label>
+      <input id="q-fonte" placeholder="FUNDEP 2020 — DMAE Uberlândia — Oficial Administrativo">
+      <button class="btn" id="q-salvar" style="margin-top:.8rem">Salvar questão</button>
+    </div>`;
+}
+
+/* ----------------------------------------------------- configurações -- */
+function viewConfig(){
+  const cfg = store.cfgSupabase() || {};
+  const p = app.perfil;
+  return `
+    <div class="cartao">
+      <h2>Cargo e disponibilidade</h2>
+      <label for="c-cargo">Cargo pretendido</label>
+      <select id="c-cargo">
+        ${BASE.cargos.map(c=>`<option value="${c.codigo}" ${c.codigo===p.cargo_codigo?"selected":""}>
+          ${c.codigo} — ${esc(c.nome)} (${esc(c.nivel_label)}, ${c.vagas} ${c.vagas===1?"vaga":"vagas"})
+        </option>`).join("")}
+      </select>
+      <label style="margin-top:1rem">Minutos por dia da semana</label>
+      <div class="dias-semana">
+        ${DIAS.map(d=>`<div>
+          <label for="c-${d}">${d}</label>
+          <input type="number" min="0" max="960" step="15" id="c-${d}" value="${p.minutos_por_dia[d]??0}">
+        </div>`).join("")}
+      </div>
+      <label for="c-prova" style="margin-top:1rem">Data da prova objetiva</label>
+      <input type="date" id="c-prova" value="${p.data_prova}">
+      <button class="btn" id="c-salvar" style="margin-top:1rem">Salvar e replanejar</button>
+    </div>
+
+    <div class="cartao">
+      <h2>Banco de dados (Supabase)</h2>
+      <p style="color:var(--txt2);font-size:.86rem">
+        Modo atual: <b>${store.modo==="supabase" ? (store.usuario?`Supabase — ${esc(store.usuario.email)}`:"Supabase (sem login)") : "local (só este navegador)"}</b>.
+        Para sincronizar entre dispositivos, rode <code>supabase/schema.sql</code> e
+        <code>supabase/seed.sql</code> no seu projeto e cole as chaves abaixo.
+        A chave <i>anon</i> é pública por design — quem protege os dados é o RLS do schema.
+      </p>
+      <label for="s-url">Project URL</label>
+      <input id="s-url" placeholder="https://xxxxx.supabase.co" value="${esc(cfg.url||"")}">
+      <label for="s-key">Anon key</label>
+      <input id="s-key" placeholder="eyJhbGciOi…" value="${esc(cfg.key||"")}">
+      <button class="btn" id="s-salvar" style="margin-top:.8rem">Salvar conexão</button>
+
+      ${store.modo==="supabase" ? `
+        <hr style="border:none;border-top:1px solid var(--linha);margin:1rem 0">
+        ${store.usuario ? `
+          <button class="btn sec" id="s-sair">Sair da conta</button>
+        ` : `
+          <label for="s-email">E-mail</label>
+          <input id="s-email" type="email" autocomplete="email">
+          <label for="s-senha">Senha</label>
+          <input id="s-senha" type="password" autocomplete="current-password">
+          <div style="display:flex;gap:.5rem;margin-top:.8rem">
+            <button class="btn" id="s-entrar">Entrar</button>
+            <button class="btn sec" id="s-cadastrar">Criar conta</button>
+          </div>`}
+      ` : ""}
+    </div>
+
+    <div class="cartao">
+      <h2>Dados locais</h2>
+      <p style="color:var(--txt2);font-size:.86rem">
+        Seu progresso está gravado ${store.modo==="supabase"&&store.usuario?"no Supabase":"neste navegador"}.
+      </p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn sec" id="d-exportar">Exportar progresso (JSON)</button>
+        <button class="btn sec" id="d-zerar">Apagar progresso</button>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Sobre os dados do concurso</h2>
+      <table>
+        <tr><td>Órgão</td><td>${esc(BASE.concurso.orgao)}</td></tr>
+        <tr><td>Edital</td><td>${esc(BASE.concurso.edital)}</td></tr>
+        <tr><td>Banca</td><td>${esc(BASE.concurso.banca)}</td></tr>
+        <tr><td>Prova objetiva</td><td>${fmtData(BASE.concurso.data_prova_objetiva)}</td></tr>
+        <tr><td>Inscrições</td><td>${fmtData(BASE.concurso.inscricoes.inicio)} a ${fmtData(BASE.concurso.inscricoes.fim)}</td></tr>
+        <tr><td>Total de vagas</td><td>${BASE.concurso.total_vagas}</td></tr>
+        <tr><td>Base histórica</td><td>${esc(BASE.concurso.edital_anterior)}</td></tr>
+        <tr><td>Tópicos catalogados</td><td>${BASE.topicos.length}</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ---------------------------------------------------------- render -- */
+const VIEWS = {
+  painel:viewPainel, hoje:viewHoje, cronograma:viewCronograma,
+  revisoes:viewRevisoes, edital:viewEdital, questoes:viewQuestoes, config:viewConfig,
+};
+
+function render(){
+  renderCabecalho();
+  $$(".view").forEach(v=>v.classList.add("oculto"));
+  const alvo = $("#view-"+app.view);
+  alvo.classList.remove("oculto");
+  alvo.innerHTML = VIEWS[app.view]();
+  $$("nav button").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.view===app.view)));
+  ligarEventos();
+}
+
+// =====================================================================
+// Eventos
+// =====================================================================
+function ligarEventos(){
+  // notas de revisão (0..5)
+  $$(".notas").forEach(g=>{
+    g.onclick = async ev=>{
+      const b = ev.target.closest("button[data-nota]");
+      if(!b) return;
+      g.querySelectorAll("button").forEach(x=>x.disabled=true);
+      await store.marcarBloco(g.dataset.chave, true);
+      await app.concluir(g.dataset.topico, +b.dataset.nota, +g.dataset.min, g.dataset.tipo);
+    };
+  });
+
+  // filtros do edital
+  const fd=$("#f-disc"), fs=$("#f-so"), fb=$("#f-busca");
+  if(fd) fd.onchange = e=>{ filtroEdital.disciplina=e.target.value; render(); };
+  if(fs) fs.onchange = e=>{ filtroEdital.so=e.target.value; render(); };
+  if(fb) fb.oninput = e=>{
+    filtroEdital.busca=e.target.value;
+    clearTimeout(fb._t);
+    fb._t=setTimeout(()=>{ render(); $("#f-busca")?.focus(); },250);
+  };
+
+  // questões
+  $$("[data-questao]").forEach(box=>{
+    box.onclick = async ev=>{
+      const b = ev.target.closest("button[data-alt]");
+      if(!b) return;
+      const id = box.dataset.questao;
+      const q = questoes.find(x=>String(x.id)===id);
+      if(!q || respostaAtual[id]!==undefined) return;
+      const alt = +b.dataset.alt;
+      respostaAtual[id] = alt;
+      const acertou = alt===q.correta;
+      if(q.topico_id){
+        await app.concluir(q.topico_id, acertou?4:1, 3, "questoes");
+      }else{
+        render();
+      }
+    };
+  });
+
+  const qs = $("#q-salvar");
+  if(qs) qs.onclick = async ()=>{
+    const alts = $("#q-alts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+    const enun = $("#q-enunciado").value.trim();
+    if(!enun || alts.length<2) return alert("Preencha o enunciado e ao menos 2 alternativas.");
+    const correta = +$("#q-correta").value;
+    if(correta >= alts.length) return alert("A alternativa correta não existe na lista.");
+    await store.gravarQuestao({
+      disciplina:$("#q-disc").value, enunciado:enun, alternativas:alts,
+      correta, comentario:$("#q-comentario").value.trim()||null,
+      fonte:$("#q-fonte").value.trim()||null, cargo_codigo:app.perfil.cargo_codigo,
+      topico_id:null,
+    });
+    questoes = await store.lerQuestoes();
+    render();
+  };
+
+  // configurações
+  const cs = $("#c-salvar");
+  if(cs) cs.onclick = async ()=>{
+    const mpd = {}; DIAS.forEach(d=> mpd[d] = Math.max(0, +$("#c-"+d).value||0));
+    app.perfil = {
+      ...app.perfil,
+      cargo_codigo:$("#c-cargo").value,
+      minutos_por_dia:mpd,
+      data_prova:$("#c-prova").value || "2026-11-01",
+    };
+    await store.gravarPerfil({
+      cargo_codigo:app.perfil.cargo_codigo,
+      minutos_por_dia:mpd,
+      data_prova:app.perfil.data_prova,
+    });
+    app.recalcular();
+    render();
+  };
+
+  const ss = $("#s-salvar");
+  if(ss) ss.onclick = ()=>{
+    const url=$("#s-url").value.trim(), key=$("#s-key").value.trim();
+    if(!url || !key) return alert("Informe a URL do projeto e a anon key.");
+    localStorage.setItem(CFG_KEY, JSON.stringify({url,key}));
+    location.reload();
+  };
+  const se=$("#s-entrar");
+  if(se) se.onclick = async ()=>{
+    const { error } = await store.sb.auth.signInWithPassword({
+      email:$("#s-email").value.trim(), password:$("#s-senha").value });
+    if(error) return alert("Não foi possível entrar: "+error.message);
+    location.reload();
+  };
+  const sc=$("#s-cadastrar");
+  if(sc) sc.onclick = async ()=>{
+    const { error } = await store.sb.auth.signUp({
+      email:$("#s-email").value.trim(), password:$("#s-senha").value });
+    if(error) return alert("Não foi possível cadastrar: "+error.message);
+    alert("Conta criada. Confirme o e-mail se o seu projeto exigir, depois entre.");
+  };
+  const sx=$("#s-sair");
+  if(sx) sx.onclick = async ()=>{ await store.sb.auth.signOut(); location.reload(); };
+
+  const de=$("#d-exportar");
+  if(de) de.onclick = ()=>{
+    const blob = new Blob([JSON.stringify({
+      perfil:app.perfil, estados:app.estados, exportado_em:new Date().toISOString(),
+    },null,2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `progresso-dmae-${hojeISO()}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  const dz=$("#d-zerar");
+  if(dz) dz.onclick = async ()=>{
+    if(!confirm("Isso apaga todo o seu progresso neste navegador. Continuar?")) return;
+    localStorage.removeItem(LOCAL_KEY);
+    location.reload();
+  };
+}
+
+$$("nav button").forEach(b=>{
+  b.onclick = ()=>{ app.view = b.dataset.view; render(); window.scrollTo(0,0); };
+});
+
+// =====================================================================
+// Boot
+// =====================================================================
+function preencherSetup(){
+  const sel = $("#setup-cargo");
+  sel.innerHTML = BASE.cargos.map(c=>
+    `<option value="${c.codigo}" ${c.codigo===CARGO_PADRAO?"selected":""}>${c.codigo} — ${esc(c.nome)} (${esc(c.nivel_label)}, ${c.vagas} ${c.vagas===1?"vaga":"vagas"})</option>`
+  ).join("");
+
+  $("#setup-dias").innerHTML = DIAS.map(d=>`<div>
+    <label for="sd-${d}">${d}</label>
+    <input type="number" min="0" max="960" step="15" id="sd-${d}" value="${d==="dom"?60:d==="sab"?180:120}">
+  </div>`).join("");
+
+  const info = ()=>{
+    const c = BASE.cargos.find(x=>x.codigo===sel.value);
+    const grade = Object.entries(c.grade)
+      .map(([d,g])=>`${rotDisc(d)}: ${g.questoes}q × ${g.pontos_por_questao}pt`).join(" · ");
+    const extras = c.etapas_extras.length
+      ? ` Etapas extras: ${c.etapas_extras.map(e=>({prova_pratica:"prova prática",taf:"teste de aptidão física",redacao:"redação"}[e]||e)).join(", ")}.`
+      : "";
+    $("#setup-info").innerHTML = `<div class="aviso" style="border-color:var(--azul);background:rgba(59,130,246,.08)">
+      <b>${esc(c.nome)}</b> — ${c.total_questoes} questões, ${c.total_pontos} pontos,
+      mínimo de ${c.pontos_minimos} para aprovar (e não pode zerar nenhuma disciplina).<br>
+      <span style="font-size:.82rem;color:var(--txt2)">${esc(grade)}.${esc(extras)}</span>
+    </div>`;
+  };
+  sel.onchange = info; info();
+
+  $("#setup-salvar").onclick = async ()=>{
+    const mpd = {}; DIAS.forEach(d=> mpd[d] = Math.max(0, +$("#sd-"+d).value||0));
+    if(Object.values(mpd).every(v=>v===0)) return alert("Defina pelo menos um dia com tempo de estudo.");
+    const perfil = {
+      cargo_codigo: sel.value,
+      minutos_por_dia: mpd,
+      data_prova: $("#setup-prova").value || "2026-11-01",
+    };
+    await store.gravarPerfil(perfil);
+    app.perfil = perfil;
+    $("#setup").classList.add("oculto");
+    $("nav").classList.remove("oculto");   // a navegação fica oculta durante o setup
+    app.view = "painel";
+    app.recalcular();
+    render();                              // render() cuida de mostrar só a view ativa
+  };
+}
+
+async function boot(){
+  const msg = t => { $("#carregando-msg").textContent = t; };
+  try{
+    await store.init();
+    await motor.init(msg);
+
+    app.perfil = await store.lerPerfil();
+    app.estados = await store.lerProgresso();
+    questoes = await store.lerQuestoes();
+
+    $("#carregando").remove();
+
+    if(!app.perfil?.cargo_codigo){
+      $("#setup").classList.remove("oculto");
+      $$(".view").forEach(v=>v.classList.add("oculto"));
+      $("nav").classList.add("oculto");
+      preencherSetup();
+      return;
+    }
+    app.recalcular();
+    render();
+  }catch(e){
+    console.error(e);
+    $("#carregando").innerHTML = `
+      <div class="aviso erro" style="max-width:56ch;text-align:left">
+        <b>Não consegui iniciar o motor.</b><br>
+        ${esc(e.message||e)}<br><br>
+        O app carrega o Python (Pyodide) de um CDN. Verifique a conexão e recarregue a página.
+      </div>`;
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
